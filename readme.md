@@ -1,57 +1,49 @@
-# Enterprise Automation Framework & Strategic V&V Proposal (Turbo Automation)
+# UI Test Automation — Selenium, pytest, Jenkins (Proof of Concept)
 
-This repository hosts the production-ready automated verification infrastructure and the core architectural proof of concept (PoC) for the **"Turbo Automation"** enterprise initiative. 
+UI test automation for [majd.kassem.business](https://github.com/majd-j-kassem/majd.kassem.business),
+a Django learning platform (students, teachers, courses) that I built as a system under test.
 
-> 📄 **Strategic Enterprise Proposal Included:** You can review the full architecture implementation plan and transformation charter under the [`strategic-proposals/`](./strategic-proposals/) directory.
-> 
-> ⚙️ **Infrastructure Environment Note:** The cloud-hosted System Under Test (SUT) staging endpoint on Render has reached its dynamic trial threshold. This framework is natively configured for isolated **Local Hardware & Network Loopback Validation** to run headless execution suites locally or within on-premise Jenkins agents.
+This is a **proof of concept**. It goes with a test automation proposal I wrote and presented
+at work; the proposal is in [`strategic-proposals/`](./strategic-proposals/).
 
-## 🏗️ 1. Continuous Testing & Pipeline Architecture (`Jenkinsfile.qa_tests`)
+## What it covers
+| Area | Tests |
+|---|---|
+| Home | login, student sign-up |
+| Teachers | teacher sign-up, add course |
+| Students | course enrolment |
+| Admin | admin dashboard, course publishing |
 
-The quality gate is enforced via a declarative **Jenkins Automation Pipeline** that orchestrates multi-tier verification and validation (V&V) logic.
+## How it is built
+- **Selenium WebDriver** with **pytest** (Python)
+- **Page Object Model**: page classes in `src/pages/`, tests in `src/tests/`
+- `src/base/web_driver_factory.py` creates the browser (Chrome, or headless Chrome)
+- Custom logger and test status helper in `src/utilities/`
+- **Allure** reports and JUnit XML output
 
-### Fail-Fast Stage Execution Workflow:
-1.  **Dynamic Checkout:** Pulls the targeted verification test suites directly from the active `dev` branch.
-2.  **Isolated Execution Enclosure (`venv`):** Establishes an independent Python virtual runtime environment to download dependencies with no system caching footprint.
-3.  **Headless UI System Verification:** Drives cross-browser automated verification scripts using headless Google Chrome wrappers driven by `pytest` and `Selenium WebDriver` (targeted via local loopback parameters).
-4.  **Automated Continuous Delivery Gate:** Evaluates validation telemetry. The production deployment job (`SUT-Deploy-Live`) executes automatically *if and only if* the complete testing tier returns a strict `SUCCESS` status.
-[Developer Push] ──> [Jenkins Webhook / Polling]
-│
-▼
-┌──────────────────────────────┐
-│ Python Isolated Virtual Env  │
-└──────────────┬───────────────┘
-▼
-┌──────────────────────────────┐
-│  Selenium & Headless Chrome  │ ──> (Target: Local Loopback / Enclosure SUT)
-└──────────────┬───────────────┘
-▼
-┌──────────────────────────────┐
-│  JUnit XML & Allure Reports  │
-└──────────────┬───────────────┘
-▼
-Pipeline Evaluation?
-├───> [ SUCCESS ] ──> Trigger 'SUT-Deploy-Live' Deployment
-└───> [ FAILURE ] ──> Terminate Delivery Chain (Fail-Fast)
+## Jenkins pipeline (`Jenkinsfile.qa_tests`)
+1. Check out the test code
+2. Create a Python virtual environment and install the requirements
+3. Run the tests in headless Chrome against the staging URL
+4. Publish Allure and JUnit results, and send a status email
+5. If the tests pass, trigger the `SUT-Deploy-Live` job
 
-## 🛠️ 2. Integrated Technology Stack & Toolchain
+The pipeline currently runs the teacher sign-up suite; the full-suite command is in the
+file, commented out.
 
-*   **UI Functional Automation:** Selenium WebDriver with Pytest runner test architecture.
-*   **API Verification:** Django REST Framework (DRF) endpoint testing via integrated script packages.
-*   **Performance & System Scalability:** Apache JMeter load configuration profiles targeted at production-mirrored staging.
-*   **Orchestration & Diagnostics:** Continuous Jenkins server automation integration.
-*   **Interactive Visual Analytics:** Allure Reporting Tools (`Allure_2.34.0`) compiling telemetry into rich dashboard captures.
-*   **Automated Communication:** Extended HTML email notifications (`emailext`) dispatching explicit build status updates upon pipeline termination.
+## Run locally
+The staging site on Render is no longer running, so run the application locally first
+(see the application repository), then:
 
-## 📈 3. Enterprise Value Stream & Strategic Pillars
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pytest src/tests --browser chrome --baseurl http://127.0.0.1:8000/
+# headless:
+pytest src/tests --browser chrome-headless --baseurl http://127.0.0.1:8000/
+# report:
+allure serve allure-results
+```
 
-This implementation actively transitions traditional reactive quality inspection into a proactive Value Delivery Stream, targeting critical operational metrics:
-
-*   **Lead Time & TTM Reduction:** Shrinks developer iteration loops and accelerates time-to-market boundaries by shifting validation practices early into the layout phase (Shift-Left Testing).
-*   **Page Object Model (POM) Design Pattern:** Enforces clear separation of concerns by isolating raw UI selectors from validation script classes, drastically lowering maintenance overhead and structural debt.
-*   **Comprehensive Coverage Matrix:** Replaces ad-hoc regression testing with a formalized framework encompassing Unit, Integration, API, System, and Performance checking tiers.
-
-## 👨‍💻 Author & Research Scope
-*   **Architect:** Majd Kassem
-*   **Academic Enclosure:** Ph.D. Student in Informatics at Budapest University of Technology and Economics (BME).
-*   **Core Research Intent:** Investigating Industry 5.0 systems infrastructure, focusing on deploying next-generation AI techniques to drive explainable, robust, and dependable software V&V frameworks within smart industrial and enterprise automation networks.
+## Author
+Majd Kassem — QA engineer, Ph.D. student in Informatics at BME, Budapest.
